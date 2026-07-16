@@ -1,0 +1,4 @@
+# PyTorch and torchvision are installed by setup_windows.ps1 so that the
+# CUDA/CPU wheel matches the selected TorchVariant.
+numpy>=2,<3
+Pillow>=12,<13

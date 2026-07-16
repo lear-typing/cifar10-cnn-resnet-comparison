@@ -1,0 +1,35 @@
+{
+  "project": "cifar10-cnn-resnet-comparison",
+  "evaluated_at": "2026-07-17",
+  "protocol": {
+    "name": "legacy_test_selected_checkpoint",
+    "status": "historical baseline only",
+    "limitation": "The test split was evaluated every epoch and used to select these checkpoints.",
+    "current_code_protocol": "validation-split-v1"
+  },
+  "models": [
+    {
+      "name": "SimpleCNN",
+      "parameters": 620810,
+      "checkpoint_epoch": 10,
+      "test_accuracy_percent": 76.56
+    },
+    {
+      "name": "ResNet18",
+      "parameters": 11173962,
+      "checkpoint_epoch": 9,
+      "test_accuracy_percent": 84.72
+    }
+  ],
+  "comparison": {
+    "resnet18_accuracy_gain_percentage_points": 8.16,
+    "resnet18_parameter_ratio": 17.998
+  },
+  "environment": {
+    "operating_system": "Windows 11 Pro 64-bit",
+    "gpu": "NVIDIA GeForce RTX 5070 Ti Laptop GPU",
+    "cuda_runtime": "13.2",
+    "pytorch": "2.12.1+cu132"
+  },
+  "artifact_note": "The evaluated checkpoints are local runtime artifacts and are intentionally excluded from Git."
+}
