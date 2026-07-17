@@ -1,0 +1,31 @@
+{
+  "generated_at": "2026-07-17T20:42:00+08:00",
+  "git_commit": "717b7c30a3bc6a0679debd080e0be592de292c81",
+  "protocol_version": "validation-split-v1",
+  "device": "cuda",
+  "gpu_name": "NVIDIA GeForce RTX 5070 Ti Laptop GPU",
+  "warmup_iterations": 20,
+  "measurement_iterations": 100,
+  "models": {
+    "simplecnn": {
+      "run_id": "20260717_203009_simplecnn_seed42",
+      "checkpoint_path": "checkpoints/best_simplecnn_validation.pth",
+      "checkpoint_size_mb": 2.3797664642333984,
+      "parameter_count": 620810,
+      "batch1_latency_ms": 0.9863679999762098,
+      "batch128_latency_ms": 1.0070729999642936,
+      "batch128_throughput_images_per_second": 127101.01452877629,
+      "peak_cuda_memory_mb": 70.2548828125
+    },
+    "resnet18": {
+      "run_id": "20260717_203457_resnet18_seed42",
+      "checkpoint_path": "checkpoints/best_resnet18_validation.pth",
+      "checkpoint_size_mb": 42.70362377166748,
+      "parameter_count": 11173962,
+      "batch1_latency_ms": 4.023555999629025,
+      "batch128_latency_ms": 9.66136999999435,
+      "batch128_throughput_images_per_second": 13248.638650633902,
+      "peak_cuda_memory_mb": 312.37548828125
+    }
+  }
+}

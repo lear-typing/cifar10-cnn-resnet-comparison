@@ -4,7 +4,13 @@ import argparse
 from pathlib import Path
 
 from config import CHECKPOINT_DIR, DATA_DIR, DEFAULT_BATCH_SIZE, DEFAULT_NUM_WORKERS
-from utils import create_test_loader, evaluate, get_device, load_model_from_checkpoint
+from utils import (
+    create_test_loader,
+    evaluate,
+    get_device,
+    load_model_from_checkpoint,
+    resolve_checkpoint_path,
+)
 
 
 def parse_args() -> argparse.Namespace:
@@ -22,17 +28,14 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def default_checkpoint(model_name: str) -> Path:
-    validation_checkpoint = CHECKPOINT_DIR / f"best_{model_name}_validation.pth"
-    if validation_checkpoint.is_file():
-        return validation_checkpoint
-    return CHECKPOINT_DIR / f"best_{model_name}.pth"
-
-
 def main() -> None:
     args = parse_args()
     device = get_device()
-    checkpoint_path = args.checkpoint or default_checkpoint(args.model)
+    checkpoint_path = resolve_checkpoint_path(
+        args.model,
+        args.checkpoint,
+        CHECKPOINT_DIR,
+    )
 
     print(f"使用设备: {device}")
     model, checkpoint = load_model_from_checkpoint(

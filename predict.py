@@ -8,7 +8,11 @@ from PIL import Image
 from torchvision import transforms
 
 from config import CHECKPOINT_DIR, CIFAR10_CLASSES, CIFAR10_MEAN, CIFAR10_STD
-from utils import get_device, load_model_from_checkpoint
+from utils import (
+    get_device,
+    load_model_from_checkpoint,
+    resolve_checkpoint_path,
+)
 
 
 def parse_args() -> argparse.Namespace:
@@ -19,7 +23,10 @@ def parse_args() -> argparse.Namespace:
         "--checkpoint",
         type=Path,
         default=None,
-        help="默认使用 checkpoints/best_<model>.pth",
+        help=(
+            "显式指定 checkpoint；默认优先使用 validation checkpoint，"
+            "不存在时回退 legacy checkpoint"
+        ),
     )
     return parser.parse_args()
 
@@ -30,7 +37,11 @@ def main() -> None:
         raise FileNotFoundError(f"找不到图片: {args.image.resolve()}")
 
     device = get_device()
-    checkpoint_path = args.checkpoint or CHECKPOINT_DIR / f"best_{args.model}.pth"
+    checkpoint_path = resolve_checkpoint_path(
+        args.model,
+        args.checkpoint,
+        CHECKPOINT_DIR,
+    )
     model, _ = load_model_from_checkpoint(
         checkpoint_path, device, expected_model_name=args.model
     )

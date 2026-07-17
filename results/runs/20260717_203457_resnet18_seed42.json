@@ -1,0 +1,114 @@
+{
+  "run_id": "20260717_203457_resnet18_seed42",
+  "run_name": null,
+  "started_at": "2026-07-17T20:34:57+08:00",
+  "finished_at": "2026-07-17T20:40:48+08:00",
+  "git_commit": "717b7c30a3bc6a0679debd080e0be592de292c81",
+  "protocol_version": "validation-split-v1",
+  "model_name": "resnet18",
+  "parameter_count": 11173962,
+  "seed": 42,
+  "epochs": 10,
+  "batch_size": 128,
+  "learning_rate": 0.001,
+  "weight_decay": 0.0,
+  "optimizer": "adam",
+  "scheduler": "none",
+  "validation_size": 5000,
+  "device": "cuda",
+  "gpu_name": "NVIDIA GeForce RTX 5070 Ti Laptop GPU",
+  "python_version": "3.13.7",
+  "pytorch_version": "2.12.1+cu132",
+  "torchvision_version": "0.27.1+cu132",
+  "cuda_runtime": "13.2",
+  "epoch_history": [
+    {
+      "epoch": 1,
+      "train_loss": 1.3840257154888578,
+      "validation_loss": 1.2415600494384766,
+      "validation_accuracy": 56.98,
+      "epoch_seconds": 34.58813779999764,
+      "learning_rate": 0.001
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.9187560123231676,
+      "validation_loss": 0.8362558051109314,
+      "validation_accuracy": 71.52,
+      "epoch_seconds": 33.812549299997045,
+      "learning_rate": 0.001
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.7099957550154792,
+      "validation_loss": 0.6429211431503296,
+      "validation_accuracy": 77.86,
+      "epoch_seconds": 32.620267800000875,
+      "learning_rate": 0.001
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.601089137978024,
+      "validation_loss": 0.6135091384887695,
+      "validation_accuracy": 79.1,
+      "epoch_seconds": 32.52799109999978,
+      "learning_rate": 0.001
+    },
+    {
+      "epoch": 5,
+      "train_loss": 0.5308839089923435,
+      "validation_loss": 0.5745457855224609,
+      "validation_accuracy": 80.5,
+      "epoch_seconds": 32.3718609000025,
+      "learning_rate": 0.001
+    },
+    {
+      "epoch": 6,
+      "train_loss": 0.4723520803981357,
+      "validation_loss": 0.5456917270183563,
+      "validation_accuracy": 81.94,
+      "epoch_seconds": 32.3839767999998,
+      "learning_rate": 0.001
+    },
+    {
+      "epoch": 7,
+      "train_loss": 0.41764459623760647,
+      "validation_loss": 0.5510487248420716,
+      "validation_accuracy": 81.72,
+      "epoch_seconds": 32.32199119999859,
+      "learning_rate": 0.001
+    },
+    {
+      "epoch": 8,
+      "train_loss": 0.3854956757651435,
+      "validation_loss": 0.4305925417423248,
+      "validation_accuracy": 85.46,
+      "epoch_seconds": 34.23350919999939,
+      "learning_rate": 0.001
+    },
+    {
+      "epoch": 9,
+      "train_loss": 0.35264995835092333,
+      "validation_loss": 0.394267536520958,
+      "validation_accuracy": 87.12,
+      "epoch_seconds": 35.72036890000163,
+      "learning_rate": 0.001
+    },
+    {
+      "epoch": 10,
+      "train_loss": 0.32493615549405414,
+      "validation_loss": 0.4279770223617554,
+      "validation_accuracy": 86.12,
+      "epoch_seconds": 35.32580219999727,
+      "learning_rate": 0.001
+    }
+  ],
+  "best_epoch": 9,
+  "best_validation_accuracy": 87.12,
+  "final_test_loss": 0.4216707429885864,
+  "final_test_accuracy": 86.34,
+  "total_training_seconds": 350.7571879999996,
+  "average_epoch_seconds": 33.590645519999455,
+  "peak_cuda_memory_mb": 819.875,
+  "checkpoint_path": "checkpoints/best_resnet18_validation.pth"
+}

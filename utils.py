@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import random
 from pathlib import Path
-from typing import Any
+from typing import Any, Mapping
 
 import numpy as np
 import torch
@@ -12,7 +12,7 @@ from torch import nn
 from torch.utils.data import DataLoader, Subset
 from torchvision import datasets, transforms
 
-from config import CIFAR10_MEAN, CIFAR10_STD
+from config import CHECKPOINT_DIR, CIFAR10_MEAN, CIFAR10_STD
 from models import SimpleCNN, create_resnet18
 
 
@@ -147,23 +147,76 @@ def create_test_loader(
 
 
 @torch.inference_mode()
-def evaluate(
-    model: nn.Module, data_loader: DataLoader, device: torch.device
-) -> float:
-    """Return classification accuracy as a percentage."""
+def evaluate_loss_and_accuracy(
+    model: nn.Module,
+    data_loader: DataLoader,
+    device: torch.device,
+    loss_fn: nn.Module,
+) -> tuple[float, float]:
+    """Return sample-weighted loss and classification accuracy percentage."""
     model.eval()
+    total_loss = 0.0
     correct = 0
     total = 0
     for images, labels in data_loader:
         images = images.to(device, non_blocking=device.type == "cuda")
         labels = labels.to(device, non_blocking=device.type == "cuda")
-        predictions = model(images).argmax(dim=1)
+        outputs = model(images)
+        batch_size = labels.size(0)
+        total_loss += loss_fn(outputs, labels).item() * batch_size
+        predictions = outputs.argmax(dim=1)
         correct += (predictions == labels).sum().item()
-        total += labels.size(0)
+        total += batch_size
 
     if total == 0:
         raise ValueError("评估数据集为空")
-    return 100.0 * correct / total
+    return total_loss / total, 100.0 * correct / total
+
+
+@torch.inference_mode()
+def evaluate(
+    model: nn.Module, data_loader: DataLoader, device: torch.device
+) -> float:
+    """Return classification accuracy as a percentage."""
+    _, accuracy = evaluate_loss_and_accuracy(
+        model,
+        data_loader,
+        device,
+        nn.CrossEntropyLoss(),
+    )
+    return accuracy
+
+
+def resolve_checkpoint_path(
+    model_name: str,
+    requested_path: Path | None = None,
+    checkpoint_dir: Path = CHECKPOINT_DIR,
+) -> Path:
+    """Resolve an explicit, validation-selected, or legacy checkpoint path."""
+    if requested_path is not None:
+        explicit_path = Path(requested_path)
+        if explicit_path.is_file():
+            return explicit_path
+        raise FileNotFoundError(
+            f"找不到显式指定的 checkpoint: {explicit_path.resolve()}"
+        )
+
+    checkpoint_dir = Path(checkpoint_dir)
+    validation_checkpoint = (
+        checkpoint_dir / f"best_{model_name}_validation.pth"
+    )
+    legacy_checkpoint = checkpoint_dir / f"best_{model_name}.pth"
+
+    if validation_checkpoint.is_file():
+        return validation_checkpoint
+    if legacy_checkpoint.is_file():
+        return legacy_checkpoint
+
+    raise FileNotFoundError(
+        "未找到可用的 checkpoint。完整候选路径:\n"
+        f"- validation: {validation_checkpoint.resolve()}\n"
+        f"- legacy: {legacy_checkpoint.resolve()}"
+    )
 
 
 def save_checkpoint(
@@ -172,24 +225,47 @@ def save_checkpoint(
     model_name: str,
     epoch: int,
     validation_accuracy: float,
+    validation_loss: float,
     train_loss: float,
+    metadata: Mapping[str, Any],
 ) -> None:
     """Save the best validation-selected checkpoint for one training run."""
+    required_metadata = {
+        "seed",
+        "epochs",
+        "batch_size",
+        "learning_rate",
+        "weight_decay",
+        "optimizer",
+        "scheduler",
+        "validation_size",
+        "parameter_count",
+        "git_commit",
+        "protocol_version",
+    }
+    missing_metadata = sorted(required_metadata.difference(metadata))
+    if missing_metadata:
+        raise ValueError(
+            "checkpoint metadata 缺少字段: "
+            + ", ".join(missing_metadata)
+        )
+
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    torch.save(
+    checkpoint = dict(metadata)
+    checkpoint.update(
         {
             "model_name": model_name,
             "model_state_dict": model.state_dict(),
             "epoch": epoch,
             "accuracy": validation_accuracy,
             "validation_accuracy": validation_accuracy,
+            "validation_loss": validation_loss,
             "train_loss": train_loss,
             "selection_metric": "validation_accuracy",
-            "protocol_version": "validation-split-v1",
-        },
-        path,
+        }
     )
+    torch.save(checkpoint, path)
 
 
 def load_checkpoint(path: str | Path, device: torch.device) -> dict[str, Any]:

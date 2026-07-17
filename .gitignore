@@ -2,11 +2,15 @@
 .venv/
 .wheel-cache/
 
-# Runtime data and experiment outputs
+# Local runtime data and large artifacts
 data/
 checkpoints/
 logs/
 *.log
+
+# Formal, lightweight experiment records are intentionally versioned
+!results/
+!results/**
 
 # Python caches and test artifacts
 __pycache__/

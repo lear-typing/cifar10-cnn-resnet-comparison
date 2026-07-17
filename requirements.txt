@@ -2,3 +2,4 @@
 # CUDA/CPU wheel matches the selected TorchVariant.
 numpy>=2,<3
 Pillow>=12,<13
+matplotlib>=3.10,<4

@@ -1,72 +1,133 @@
-# 模型对比实验结果
+# CIFAR-10 模型对比实验报告
 
-## 历史基线复测
+## 实验标识
 
-2026-07-17 使用当前 Windows/CUDA 环境重新加载两个本地 checkpoint，并完整遍历 CIFAR-10 的 10,000 张测试图片：
+| 项目 | SimpleCNN | ResNet18 |
+| --- | --- | --- |
+| run ID | `20260717_203009_simplecnn_seed42` | `20260717_203457_resnet18_seed42` |
+| 最佳 checkpoint | `best_simplecnn_validation.pth` | `best_resnet18_validation.pth` |
+| Git commit | `717b7c30a3bc6a0679debd080e0be592de292c81` | 同左 |
+| 协议版本 | `validation-split-v1` | 同左 |
+| 运行日期 | 2026-07-17 | 2026-07-17 |
 
-| 模型 | 参数量 | checkpoint epoch | 测试准确率 |
-| --- | ---: | ---: | ---: |
-| SimpleCNN | 620,810 | 10 | **76.56%** |
-| ResNet18 | 11,173,962 | 9 | **84.72%** |
-
-ResNet18 的准确率高 8.16 个百分点，参数量约为 SimpleCNN 的 18 倍。
-
-## 重要的方法学说明
-
-这两个存量 checkpoint 由早期教学版训练代码生成。旧代码每个 epoch 都在官方测试集上评估，并用测试准确率选择最佳 checkpoint。这样会让测试集间接参与模型选择，因此 84.72% 和 76.56% 只能视为已复现的历史基线，不能作为严格无偏的最终模型比较结论。
-
-当前代码已升级为 `validation-split-v1`：
-
-| 数据 | 样本数 | 用途 |
-| --- | ---: | --- |
-| 训练集 | 45,000 | 梯度更新 |
-| 验证集 | 5,000 | 每轮评估、选择最佳 checkpoint |
-| 测试集 | 10,000 | 训练结束后最终评估一次 |
-
-新 checkpoint 使用以下名称，避免覆盖旧产物：
-
-```text
-checkpoints/best_simplecnn_validation.pth
-checkpoints/best_resnet18_validation.pth
-```
-
-## 复测命令
-
-```powershell
-Set-Location "D:\desktop\DeepLearning\cifar10-cnn-resnet + ResNet"
-& ".\.venv\Scripts\python.exe" ".\verify_project.py"
-& ".\.venv\Scripts\python.exe" ".\test.py" --model simplecnn
-& ".\.venv\Scripts\python.exe" ".\test.py" --model resnet18
-```
-
-## 当前环境
+## 环境与统一配置
 
 | 项目 | 值 |
 | --- | --- |
 | 操作系统 | Windows 11 专业版 64 位 |
 | GPU | NVIDIA GeForce RTX 5070 Ti Laptop GPU |
+| Python | 3.13.7 |
 | PyTorch | 2.12.1+cu132 |
+| torchvision | 0.27.1+cu132 |
 | CUDA runtime | 13.2 |
 | 随机种子 | 42 |
+| 数据划分 | 45,000 训练 / 5,000 验证 / 10,000 测试 |
+| epochs / batch size | 10 / 128 |
+| optimizer | Adam |
+| learning rate / weight decay | 0.001 / 0.0 |
+| scheduler | none |
 
-## 阶段性结论
+验证集用于逐 epoch 评估和选择最佳 checkpoint。测试集只在完整训练结束、重新加载最佳验证 checkpoint 后评估一次，未参与模型选择。
 
-- 更深的 ResNet18 在历史基线上明显优于 SimpleCNN，说明残差结构具备进一步研究价值。
-- ResNet18 的参数量显著更大，后续不能只报告准确率，还应同时比较训练时间、推理延迟和显存占用。
-- 严格比较必须在同一验证集协议、随机种子和训练预算下重新训练两个模型。
-- 单次运行无法反映随机初始化与数据顺序带来的方差，正式结论应汇总多个随机种子。
+## 主要结果
 
-## 下一轮实验记录要求
+| 模型 | 参数量 | 最佳 epoch | 最佳验证准确率 | 测试 loss | 最终测试准确率 | Macro-F1 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| SimpleCNN | 620,810 | 9 | 75.82% | 0.7044 | **75.34%** | 0.7504 |
+| ResNet18 | 11,173,962 | 9 | 87.12% | 0.4217 | **86.34%** | 0.8623 |
 
-每次实验至少记录：
+ResNet18 提升 11.00 个准确率百分点，参数量是 SimpleCNN 的 18.00 倍。每增加一个准确率百分点，对应约 959,377 个额外参数。该比值只是当前两点对照的描述性指标，不代表普遍的缩放规律。
 
-- commit SHA；
-- 模型名称与参数量；
-- 随机种子；
-- optimizer、学习率、weight decay、batch size 和 epoch；
-- 最佳验证准确率与最终测试准确率；
-- 训练耗时、显存峰值；
-- checkpoint 文件名；
-- 结果解释和下一步假设。
+![正式结果对比](../results/figures/model_accuracy_comparison.png)
 
-以上字段能让提交历史、代码版本和实验结论形成一一对应关系。
+## 训练过程
+
+| 模型 | 完整流程耗时 | 平均 epoch 耗时 | 训练峰值 CUDA 显存 | 最佳 epoch 后变化 |
+| --- | ---: | ---: | ---: | --- |
+| SimpleCNN | 264.93 s | 25.25 s | 190.92 MiB | epoch 10 验证准确率降至 75.66% |
+| ResNet18 | 350.76 s | 33.59 s | 819.88 MiB | epoch 10 验证准确率降至 86.12% |
+
+两模型都在 epoch 9 达到最高验证准确率，正式测试使用的也是对应 epoch 9 checkpoint，而不是最后一个 epoch 的权重。
+
+### SimpleCNN
+
+![SimpleCNN 训练曲线](../results/figures/simplecnn_training_curves.png)
+
+### ResNet18
+
+![ResNet18 训练曲线](../results/figures/resnet18_training_curves.png)
+
+## 逐类别结果
+
+下表中的类别准确率等价于该类别 recall；CIFAR-10 测试集每类包含 1,000 张图片。
+
+| 类别 | SimpleCNN | ResNet18 | 提升 |
+| --- | ---: | ---: | ---: |
+| airplane | 79.8% | 90.9% | +11.1 pp |
+| automobile | 87.8% | 94.1% | +6.3 pp |
+| bird | 59.8% | 80.4% | +20.6 pp |
+| cat | 44.1% | 65.1% | +21.0 pp |
+| deer | 82.9% | 91.9% | +9.0 pp |
+| dog | 71.1% | 83.4% | +12.3 pp |
+| frog | 77.8% | 88.3% | +10.5 pp |
+| horse | 81.9% | 84.1% | +2.2 pp |
+| ship | 88.8% | 93.7% | +4.9 pp |
+| truck | 79.4% | 91.5% | +12.1 pp |
+
+![逐类别准确率](../results/figures/per_class_accuracy_comparison.png)
+
+ResNet18 在全部 10 个类别上均高于 SimpleCNN，最大提升出现在 cat（+21.0 pp）与 bird（+20.6 pp）。horse 的提升最小（+2.2 pp），说明 SimpleCNN 在该类别上已经取得相对较高的召回率。
+
+## 混淆矩阵与错误分析
+
+| 模型 | 最大非对角混淆 | 样本数 |
+| --- | --- | ---: |
+| SimpleCNN | cat → dog | 249 |
+| ResNet18 | cat → dog | 131 |
+
+![SimpleCNN 混淆矩阵](../results/figures/confusion_matrix_simplecnn.png)
+
+![ResNet18 混淆矩阵](../results/figures/confusion_matrix_resnet18.png)
+
+两模型最突出的错误方向都是将 cat 预测为 dog。ResNet18 将这一方向的错误从 249 降到 131，但 cat 仍然是其最低类别准确率（65.1%），表明细粒度动物类别仍是当前模型的主要误差来源。SimpleCNN 还较明显地将 bird 预测为 deer（141 次）。
+
+## 推理与模型成本
+
+基准在同一 CUDA 设备上执行，使用 20 次预热和 100 次同步计时。
+
+| 模型 | checkpoint 大小 | batch 1 延迟 | batch 128 延迟 | batch 128 吞吐 | 基准峰值 CUDA 显存 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| SimpleCNN | 2.38 MiB | 0.986 ms | 1.007 ms | 127,101 images/s | 70.25 MiB |
+| ResNet18 | 42.70 MiB | 4.024 ms | 9.661 ms | 13,249 images/s | 312.38 MiB |
+
+在本机环境中，ResNet18 的 batch 1 延迟约为 SimpleCNN 的 4.08 倍，checkpoint 约为 17.94 倍。基准结果会受到 GPU 频率、后台负载、软件版本和 batch 大小影响，因此主要用于本次同机相对比较。
+
+## 实验产物索引
+
+- 正式训练记录：
+  - [`20260717_203009_simplecnn_seed42.json`](../results/runs/20260717_203009_simplecnn_seed42.json)
+  - [`20260717_203457_resnet18_seed42.json`](../results/runs/20260717_203457_resnet18_seed42.json)
+- 正式评估记录：
+  - [`20260717_203009_simplecnn_seed42_evaluation.json`](../results/evaluations/20260717_203009_simplecnn_seed42_evaluation.json)
+  - [`20260717_203457_resnet18_seed42_evaluation.json`](../results/evaluations/20260717_203457_resnet18_seed42_evaluation.json)
+- [性能基准 JSON](../results/benchmarks/model_benchmark.json)
+- [跨模型汇总 JSON](../results/summary.json)
+- [正式图表目录](../results/figures/)
+
+## 历史基线与方法学边界
+
+早期存量 checkpoint 的复测结果为：
+
+| 模型 | 历史测试准确率 |
+| --- | ---: |
+| SimpleCNN | **76.56%** |
+| ResNet18 | **84.72%** |
+
+旧训练代码每个 epoch 都查看官方测试集，并用测试准确率选择 checkpoint，因此这些数值只作为 legacy baseline 保留。当前 75.34% 与 86.34% 来自验证集选模后的单次最终测试，协议不同，不能把两组数值直接解释为模型随代码版本的退步或提升。
+
+## 局限与下一步
+
+- 本次仅运行 seed 42，不能报告均值、标准差或显著性。
+- 当前结论只覆盖 10 epochs、Adam、无 scheduler、weight decay 0.0 的统一预算。
+- checkpoint 中保存了 Git SHA；由于任务要求不自动 commit，本次 SHA 表示训练时仓库的 HEAD，正式代码与结果仍需由维护者按阶段提交。
+- 下一步应至少运行 3 个随机种子，再对 optimizer、weight decay 和 scheduler 进行单变量消融。

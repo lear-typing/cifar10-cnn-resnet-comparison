@@ -1,0 +1,50 @@
+{
+  "source": {
+    "simplecnn_run_id": "20260717_203009_simplecnn_seed42",
+    "resnet18_run_id": "20260717_203457_resnet18_seed42",
+    "benchmark_generated_at": "2026-07-17T20:42:00+08:00"
+  },
+  "models": {
+    "simplecnn": {
+      "run_id": "20260717_203009_simplecnn_seed42",
+      "parameters": 620810,
+      "best_epoch": 9,
+      "best_validation_accuracy": 75.82,
+      "final_test_accuracy": 75.34,
+      "macro_f1": 0.7503550644146386,
+      "training_seconds": 264.93447129999913,
+      "peak_cuda_memory_mb": 190.9189453125,
+      "batch1_latency_ms": 0.9863679999762098,
+      "batch128_throughput_images_per_second": 127101.01452877629,
+      "most_confused_pair": {
+        "true_class": "cat",
+        "predicted_class": "dog",
+        "count": 249
+      }
+    },
+    "resnet18": {
+      "run_id": "20260717_203457_resnet18_seed42",
+      "parameters": 11173962,
+      "best_epoch": 9,
+      "best_validation_accuracy": 87.12,
+      "final_test_accuracy": 86.34,
+      "macro_f1": 0.8622793231258857,
+      "training_seconds": 350.7571879999996,
+      "peak_cuda_memory_mb": 819.875,
+      "batch1_latency_ms": 4.023555999629025,
+      "batch128_throughput_images_per_second": 13248.638650633902,
+      "most_confused_pair": {
+        "true_class": "cat",
+        "predicted_class": "dog",
+        "count": 131
+      }
+    }
+  },
+  "comparison": {
+    "resnet18_accuracy_gain_percentage_points": 11.0,
+    "parameter_ratio": 17.999004526344613,
+    "training_time_ratio": 1.3239394114283412,
+    "batch1_latency_ratio": 4.0791631518115645,
+    "additional_parameters_per_accuracy_point": 959377.4545454546
+  }
+}

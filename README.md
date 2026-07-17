@@ -1,128 +1,140 @@
 # CIFAR-10 CNN vs. ResNet18
 
-![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white)
 ![PyTorch](https://img.shields.io/badge/PyTorch-2.12-EE4C2C?logo=pytorch&logoColor=white)
 ![Platform](https://img.shields.io/badge/Platform-Windows%2011-0078D4?logo=windows11&logoColor=white)
 ![CUDA](https://img.shields.io/badge/CUDA-13.2-76B900?logo=nvidia&logoColor=white)
 
-一个面向模型对比实验的 CIFAR-10 图像分类项目：在统一的数据增强和评估流程下，对比自定义 SimpleCNN 与适配 32×32 输入的 ResNet18，分析模型深度、参数量和分类准确率之间的关系。
-
-## 已有成果
-
-2026-07-17 在 Windows 11、RTX 5070 Ti Laptop GPU 上复测本地存量 checkpoint：
-
-| 模型 | 参数量 | checkpoint epoch | 测试准确率 |
-| --- | ---: | ---: | ---: |
-| SimpleCNN | 620,810 | 10 | **76.56%** |
-| ResNet18 | 11,173,962 | 9 | **84.72%** |
-
-ResNet18 比 SimpleCNN 高 **8.16 个百分点**，参数量约为后者的 **18 倍**。
-
-> 上表 checkpoint 来自项目早期“每轮查看测试集并选最佳模型”的教学协议，因此属于已复现的历史基线，不作为严格无偏的最终科研结论。当前代码已升级为固定训练/验证划分：验证集选择最佳模型，测试集只在训练结束后评估一次。详见 [docs/RESULTS.md](docs/RESULTS.md)。
-
-机器可读的历史基线记录见 [results/baseline_metrics.json](results/baseline_metrics.json)。
+一个可复现、可追溯的 CIFAR-10 模型对比实验。在相同数据划分、增强方式、训练预算与模型选择协议下，对比自定义 SimpleCNN 和适配 32×32 输入的 ResNet18，并记录准确率、逐类别指标、训练成本与推理性能。
 
 ## 研究问题
 
-本项目关注三个问题：
-
-1. 在相同 CIFAR-10 数据处理条件下，更深的残差网络能带来多大的准确率提升？
-2. 准确率提升需要付出多少参数量与计算开销？
-3. 残差连接和适配小尺寸输入的网络改造如何影响训练？
+- 在相同 CIFAR-10 数据、训练预算和验证集选模协议下，ResNet18 相比轻量 SimpleCNN 能获得多大准确率收益？
+- 这部分收益对应多少额外参数、训练时间、显存和推理延迟？
+- 两种模型的主要类别错误是否一致，模型容量增加后哪些类别改善最明显？
 
 ## 模型设计
 
-### SimpleCNN
+| 模型 | 实现摘要 | 参数量 |
+| --- | --- | ---: |
+| SimpleCNN | 3 个 Conv-BatchNorm-ReLU-MaxPool 块和带 Dropout 的分类头 | 620,810 |
+| ResNet18 | torchvision ResNet18；首层改为 3×3、stride 1，并移除初始最大池化以适配 32×32 输入 | 11,173,962 |
 
-- 3 个 Conv-BatchNorm-ReLU-MaxPool 卷积块；
-- 1 个带 Dropout 的隐藏全连接层；
-- 620,810 个可训练参数。
+本次工作未修改两个模型的既有结构，所有对比均基于仓库当前实现。
 
-### CIFAR-10 ResNet18
+## 正式实验结果
 
-标准 torchvision ResNet18 针对较大的 ImageNet 图片设计。本项目进行两项适配：
+2026-07-17 使用 `validation-split-v1` 协议、随机种子 42 和 NVIDIA GeForce RTX 5070 Ti Laptop GPU 完成两个模型各 10 epochs 的对照实验。
 
-- 将首层 `7×7, stride=2` 卷积替换为 `3×3, stride=1`；
-- 移除首层最大池化，避免 32×32 特征图过早下采样。
+| 模型 | 参数量 | 最佳 epoch | 最佳验证准确率 | 最终测试准确率 | Macro-F1 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| SimpleCNN | 620,810 | 9 | 75.82% | **75.34%** | 0.7504 |
+| ResNet18 | 11,173,962 | 9 | 87.12% | **86.34%** | 0.8623 |
 
-```mermaid
-flowchart LR
-    A["32×32 RGB"] --> B["3×3 Conv<br/>stride 1"]
-    B --> C["ResNet18 残差层"]
-    C --> D["Global Average Pool"]
-    D --> E["10 类输出"]
-```
+ResNet18 的最终测试准确率高 **11.00 个百分点**，参数量约为 SimpleCNN 的 **18.00 倍**。本次单种子实验表明，更大的残差网络获得了显著的准确率收益，同时带来更高的训练显存、模型体积和推理延迟。
 
-## 严谨实验协议
+![模型结果对比](results/figures/model_accuracy_comparison.png)
 
-当前训练流程：
+训练曲线：
 
-1. 使用固定随机种子 `42`，从官方训练集划分 45,000 张训练图和 5,000 张验证图。
-2. 训练集使用随机裁剪、水平翻转和归一化。
-3. 验证集使用确定性预处理，每轮验证并按验证准确率保存最佳模型。
-4. 训练完成后加载最佳验证 checkpoint，仅对 10,000 张官方测试图评估一次。
-5. 新协议 checkpoint 使用 `best_<model>_validation.pth` 命名，与旧教学协议产物隔离。
+- [SimpleCNN](results/figures/simplecnn_training_curves.png)
+- [ResNet18](results/figures/resnet18_training_curves.png)
 
-## Windows 快速开始
+详细逐类别指标、混淆矩阵、基准数据和误差分析见 [docs/RESULTS.md](docs/RESULTS.md)。机器可读汇总见 [results/summary.json](results/summary.json)。
 
-### 1. 配置环境
+## 逐类别表现与混淆矩阵
+
+![逐类别准确率对比](results/figures/per_class_accuracy_comparison.png)
+
+ResNet18 在 10 个类别上均高于 SimpleCNN；提升最大的是 cat（+21.0 pp）和 bird（+20.6 pp）。两模型最常见的单一错误方向都是 cat → dog，分别出现 249 次和 131 次。
+
+| SimpleCNN | ResNet18 |
+| --- | --- |
+| ![SimpleCNN 混淆矩阵](results/figures/confusion_matrix_simplecnn.png) | ![ResNet18 混淆矩阵](results/figures/confusion_matrix_resnet18.png) |
+
+## 实验协议
+
+| 项目 | 配置 |
+| --- | --- |
+| 数据划分 | 45,000 训练 / 5,000 验证 / 10,000 测试 |
+| 随机种子 | 42 |
+| 训练预算 | 10 epochs，batch size 128 |
+| 优化器 | Adam，learning rate 0.001，weight decay 0.0 |
+| 学习率调度 | 无 |
+| checkpoint 选择 | 每轮验证，按最高验证准确率保存 |
+| 最终测试 | 训练完成后加载最佳验证 checkpoint，仅评估一次 |
+| 代码版本 | `717b7c30a3bc6a0679debd080e0be592de292c81` |
+
+训练集使用随机裁剪、水平翻转和标准化；验证集与测试集使用确定性标准化。新协议 checkpoint 使用 `best_<model>_validation.pth`，加载时仅在新协议文件不存在的情况下回退到历史 `best_<model>.pth`。
+
+## 模型与成本对比
+
+| 指标 | SimpleCNN | ResNet18 |
+| --- | ---: | ---: |
+| 参数量 | 620,810 | 11,173,962 |
+| checkpoint 大小 | 2.38 MiB | 42.70 MiB |
+| 完整训练流程耗时 | 264.93 s | 350.76 s |
+| 平均每 epoch | 25.25 s | 33.59 s |
+| 训练峰值 CUDA 显存 | 190.92 MiB | 819.88 MiB |
+| batch 1 推理延迟 | 0.986 ms | 4.024 ms |
+| batch 128 吞吐 | 127,101 images/s | 13,249 images/s |
+
+推理基准使用 CUDA、20 次预热和 100 次计时；数值依赖硬件、驱动和运行时负载，不应直接外推到其他设备。
+
+## 历史基线
+
+项目早期存量 checkpoint 的复测结果为 SimpleCNN **76.56%**、ResNet18 **84.72%**。旧代码曾在每个 epoch 查看官方测试集并按测试准确率选择模型，因此这两个数值只作为 legacy baseline 保留，不与当前严格协议结果混用，也不作为正式结论。
+
+机器可读的历史记录位于 [results/baseline_metrics.json](results/baseline_metrics.json)。
+
+## Windows 复现
+
+以下命令假定 PowerShell 已进入仓库目录。
+
+配置或重建环境：
 
 ```powershell
-Set-Location "D:\desktop\DeepLearning\cifar10-cnn-resnet + ResNet"
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\setup_windows.ps1"
-```
-
-需要彻底重建：
-
-```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\setup_windows.ps1" -Recreate
 ```
 
-### 2. 快速自检
+运行不依赖 CIFAR-10 数据集的快速自检：
 
 ```powershell
 & ".\.venv\Scripts\python.exe" ".\verify_project.py"
 ```
 
-该脚本不读取数据集，会验证两个模型的参数量、输出形状和数值有效性。
-
-### 3. 按新协议训练
-
-训练 SimpleCNN：
+按正式协议训练：
 
 ```powershell
-.\run_training.ps1 --model simplecnn --epochs 10
+.\run_training.ps1 --model simplecnn --epochs 10 --optimizer adam --scheduler none
+.\run_training.ps1 --model resnet18 --epochs 10 --optimizer adam --scheduler none
 ```
 
-训练 ResNet18：
+生成正式评估、性能基准和图表：
 
 ```powershell
-.\run_training.ps1 --model resnet18 --epochs 10
+& ".\.venv\Scripts\python.exe" ".\evaluation.py" --model simplecnn
+& ".\.venv\Scripts\python.exe" ".\evaluation.py" --model resnet18
+& ".\.venv\Scripts\python.exe" ".\benchmark.py" --overwrite
+& ".\.venv\Scripts\python.exe" ".\generate_report.py" --overwrite
 ```
 
-输出示例：
-
-```text
-Epoch [01/10] Train Loss: ... | Validation Accuracy: ...
-...
-Best Validation Accuracy: ...
-Final Test Accuracy: ...
-```
-
-### 4. 独立测试
+独立测试或单图预测：
 
 ```powershell
-& ".\.venv\Scripts\python.exe" ".\test.py" --model simplecnn
 & ".\.venv\Scripts\python.exe" ".\test.py" --model resnet18
+& ".\.venv\Scripts\python.exe" ".\predict.py" ".\example.jpg" --model resnet18
 ```
 
-`test.py` 优先读取新协议 checkpoint；若尚未重训，则回退到现有 `best_<model>.pth` 历史 checkpoint，并输出其选择协议。
+## 实验产物
 
-### 5. 单图预测
-
-```powershell
-& ".\.venv\Scripts\python.exe" ".\predict.py" "D:\images\example.jpg" --model resnet18
-```
+- `checkpoints/`：最佳验证 checkpoint，包含模型状态、验证指标、超参数、参数量、Git SHA 和协议版本；该目录不提交到 Git。
+- `results/runs/`：每次完整训练的原子 JSON 记录，包含代码版本、环境、超参数、逐 epoch 指标和最终测试结果。
+- `results/evaluations/`：逐类别 precision、recall、F1、accuracy 和混淆矩阵。
+- `results/benchmarks/`：推理延迟、吞吐、模型大小和峰值显存。
+- `results/figures/`：由真实记录生成的训练曲线、混淆矩阵和对比图。
+- `results/summary.json`：本次正式对照实验的机器可读汇总。
 
 ## 项目结构
 
@@ -134,32 +146,31 @@ cifar10-cnn-resnet-comparison/
 │   ├── simple_cnn.py
 │   └── resnet.py
 ├── results/
-│   └── baseline_metrics.json
+│   ├── benchmarks/
+│   ├── evaluations/
+│   ├── figures/
+│   ├── runs/
+│   ├── baseline_metrics.json
+│   └── summary.json
+├── benchmark.py
 ├── config.py
-├── utils.py
-├── train.py
-├── test.py
+├── evaluation.py
+├── experiment_tracking.py
+├── generate_report.py
 ├── predict.py
-├── download_wheel.py
+├── test.py
+├── train.py
+├── utils.py
 ├── verify_project.py
 ├── run_training.ps1
-├── setup_windows.ps1
-├── .gitattributes
-└── .gitignore
+└── setup_windows.ps1
 ```
 
-本地 `data\`、`checkpoints\`、`logs\` 和 `.venv\` 均为可再生运行产物，不提交到 Git。
+`data/`、`checkpoints/`、`logs/` 和 `.venv/` 是本地可再生产物，不提交到 Git。
 
-## 结果解释与局限
+## 结果边界与后续工作
 
-- 历史基线证明 ResNet18 在当前实现下具有明显性能优势，但其模型规模也显著增加。
-- 旧 checkpoint 存在测试集参与模型选择的问题；当前代码修正了协议，但需要重新训练才能形成严格可比的新结果。
-- 当前仅有单次训练结果，下一阶段应使用至少 3 个随机种子，报告平均值与标准差。
-- 后续还应记录推理延迟、显存峰值和每轮训练时间，避免只比较准确率。
-
-## 下一步
-
-1. 在新协议下分别重训 SimpleCNN 与 ResNet18。
-2. 输出训练曲线、混淆矩阵和逐类别准确率。
-3. 增加 SGD/Adam、weight decay 和学习率调度器消融实验。
-4. 使用多随机种子实验形成均值、标准差和可信的模型比较结论。
+- 当前正式结果只有 seed 42 的单次运行，不能估计随机波动或统计显著性。
+- 两个模型的容量和计算量差异较大，本实验结论只适用于当前训练预算和数据处理配置。
+- cat 与 dog 是两模型最显著的混淆方向；后续可从数据增强、标签相似性和错误样本分布进一步分析。
+- 后续应运行至少 3 个随机种子并报告均值、标准差；再分别进行 optimizer、weight decay 与 scheduler 的受控消融。
