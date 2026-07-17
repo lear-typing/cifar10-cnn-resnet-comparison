@@ -129,5 +129,4 @@ ResNet18 在全部 10 个类别上均高于 SimpleCNN，最大提升出现在 ca
 
 - 本次仅运行 seed 42，不能报告均值、标准差或显著性。
 - 当前结论只覆盖 10 epochs、Adam、无 scheduler、weight decay 0.0 的统一预算。
-- checkpoint 中保存了 Git SHA；由于任务要求不自动 commit，本次 SHA 表示训练时仓库的 HEAD，正式代码与结果仍需由维护者按阶段提交。
 - 下一步应至少运行 3 个随机种子，再对 optimizer、weight decay 和 scheduler 进行单变量消融。

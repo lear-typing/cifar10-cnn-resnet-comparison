@@ -31,7 +31,7 @@
 | SimpleCNN | 620,810 | 9 | 75.82% | **75.34%** | 0.7504 |
 | ResNet18 | 11,173,962 | 9 | 87.12% | **86.34%** | 0.8623 |
 
-ResNet18 的最终测试准确率高 **11.00 个百分点**，参数量约为 SimpleCNN 的 **18.00 倍**。本次单种子实验表明，更大的残差网络获得了显著的准确率收益，同时带来更高的训练显存、模型体积和推理延迟。
+ResNet18 的最终测试准确率高 **11.00 个百分点**，参数量约为 SimpleCNN 的 **18.00 倍**。本次单种子实验表明，更大的残差网络获得了较大的准确率收益，同时带来更高的训练显存、模型体积和推理延迟。
 
 ![模型结果对比](results/figures/model_accuracy_comparison.png)
 
@@ -154,6 +154,7 @@ cifar10-cnn-resnet-comparison/
 │   └── summary.json
 ├── benchmark.py
 ├── config.py
+├── download_wheel.py
 ├── evaluation.py
 ├── experiment_tracking.py
 ├── generate_report.py
@@ -172,5 +173,5 @@ cifar10-cnn-resnet-comparison/
 
 - 当前正式结果只有 seed 42 的单次运行，不能估计随机波动或统计显著性。
 - 两个模型的容量和计算量差异较大，本实验结论只适用于当前训练预算和数据处理配置。
-- cat 与 dog 是两模型最显著的混淆方向；后续可从数据增强、标签相似性和错误样本分布进一步分析。
+- cat 与 dog 是两模型最突出的混淆方向；后续可从数据增强、标签相似性和错误样本分布进一步分析。
 - 后续应运行至少 3 个随机种子并报告均值、标准差；再分别进行 optimizer、weight decay 与 scheduler 的受控消融。

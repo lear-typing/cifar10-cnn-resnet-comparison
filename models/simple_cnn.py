@@ -5,7 +5,7 @@ from torch import nn
 
 
 class SimpleCNN(nn.Module):
-    """三个卷积块组成的入门级 CNN baseline。"""
+    """三个卷积块组成的轻量级 CNN baseline。"""
 
     def __init__(self, num_classes: int = 10) -> None:
         super().__init__()
